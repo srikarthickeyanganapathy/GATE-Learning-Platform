@@ -1,0 +1,10 @@
+import {fileURLToPath} from 'node:url';
+import {defineConfig} from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwind from '@tailwindcss/vite';
+import {workspaceLibrary} from './workspace-library';
+import {localTutor} from './local-tutor';
+const workspace=fileURLToPath(new URL('../GATE/',import.meta.url));
+const project=fileURLToPath(new URL('./',import.meta.url));
+const library=workspaceLibrary(workspace);
+export default defineConfig({plugins:[react(),tailwind(),library,localTutor(fileURLToPath(new URL('./public/data/',import.meta.url)),library.tutorMaterials)],server:{host:'127.0.0.1',port:5174,strictPort:true,fs:{allow:[project]}},preview:{host:'127.0.0.1',port:4173}});

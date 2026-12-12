@@ -1,0 +1,36 @@
+import {Fragment,useState} from 'react';
+import {Activity,ArrowRight,BookOpen,Braces,ChevronRight,Clock3,CodeXml,Cpu,Database,Flame,FolderOpen,Layers3,Play,Target,Zap} from 'lucide-react';
+import type {StudyState} from './data';
+
+import {metrics,streak} from './engine';
+import {subjects,topicMap,topics} from './syllabus';
+export function Ring({value,size=36}:{value:number;size?:number}){
+ return <span className="ring" role="img" aria-label={value+' percent complete'} style={{width:size,height:size,background:'conic-gradient(var(--accent) '+value+'%, var(--track) 0)'}}><span>{size>30?value+'%':''}</span></span>;
+}
+const starter=[{id:'vm',icon:Cpu,color:'lilac',short:'Operating Systems'},{id:'tx',icon:Database,color:'teal',short:'Databases'},{id:'pointers',icon:CodeXml,color:'peach',short:'Programming & Data Structures'}];
+export default function Dashboard({state,open,quick,importFolder,showMistakes,showLibrary,analyticsOnly=false}:{state:StudyState;open:(id:string,practice?:boolean)=>void;quick:()=>void;importFolder:()=>void;showMistakes:()=>void;showLibrary:()=>void;analyticsOnly?:boolean}){
+ const [expandedSubjects,setExpandedSubjects]=useState<string[]>([]);
+ const all=metrics(state,topics.map(t=>t.id)), questions=state.questions.length, completed=state.completed.length, active=Object.values(state.mistakes).filter(m=>m.active),due=active.filter(m=>m.due<=Date.now()).length;
+ const weaknesses=topics.map(t=>({t,...metrics(state,[t.id])})).filter(t=>t.accuracy!==null).sort((a,b)=>a.accuracy!-b.accuracy!).slice(0,3);
+ const cards=[{icon:BookOpen,name:'Topics completed',value:completed+' / '+topics.length,note:'Across 11 syllabus sections',color:'lilac'},{icon:Target,name:'Practice accuracy',value:all.accuracy===null?'—':all.accuracy+'%',note:all.count+' answered questions',color:'teal'},{icon:Layers3,name:'Questions available',value:questions,note:'MCQ, MSQ, and NAT',color:'blue'},{icon:Flame,name:'Study streak',value:streak(state.attempts)+' days',note:'Practice to build your streak',color:'peach'}];
+ const selected=starter.find(s=>!state.completed.includes(s.id))??starter[0];
+ const workspaceCount=state.resources.filter(r=>r.workspace).length;
+ const masteryCells=(ids:string[])=>{
+  const m=metrics(state,ids);
+  const tone=m.accuracy===null?'':m.accuracy>=75?'positive-bg':m.accuracy>=45?'amber-bg':'rose-bg';
+  return <><td><span className={'pill '+tone}>{m.accuracy===null?'—':m.accuracy+'%'}</span></td><td>{m.files}</td><td>{m.seconds===null?'—':m.seconds+'s'}</td></>;
+ };
+ return <section className="content dashboard"><div className="page-intro"><div className="page-date"><span/> GATE CS STUDY WORKSPACE</div><h1>{analyticsOnly?'Study analytics':'Study Dashboard'}</h1><p>{analyticsOnly?'Track mastery, practice accuracy, and local resource coverage.':'Your study plan, practice drills, and revision in one place.'}</p></div>
+ {!analyticsOnly&&<div className="hero">
+ <div className="hero-copy"><div className="hero-tag"><Zap size={13} fill="currentColor"/> PRACTICE FIRST</div><h2>Start a practice drill</h2><p>Review a concept, solve a timed set, and revisit the mistakes that matter.</p><button className="btn white" onClick={quick}><Play size={16} fill="currentColor"/> Start quick practice <ArrowRight size={16}/></button></div>
+ <div className="hero-art" aria-hidden="true"><div className="art-grid"/><div className="art-orbit o1"/><div className="art-orbit o2"/><div className="art-orbit o3"/><div className="art-block"><Braces size={69} strokeWidth={1.45}/><div className="art-underscore"/></div><div className="art-float art-float-top"><Activity size={19}/></div><div className="art-float art-float-bottom"><span>◆</span></div><div className="art-pin"/></div>
+ </div>}
+ <div className="stats">{cards.map(({icon:Icon,...card})=><div className="stat panel" key={card.name}><div className={'tile '+card.color}><Icon size={19}/></div><div className="stat-name">{card.name}</div><strong>{card.value}</strong><div className="small muted">{card.note}</div></div>)}</div>
+ {!analyticsOnly&&<div className="dashboard-lower"><section><div className="section-heading"><div><h2>Study paths</h2><p>Summary, local notes, and a timed drill.</p></div><span className="pill">{workspaceCount?'Local library connected':'Starter library'}</span></div><div className="path-list">{starter.map(({id,icon:Icon,color,short})=>{const t=topicMap[id], count=state.questions.filter(q=>q.topic===id&&q.format==='DPP').length;return <button key={id} className="panel path-card" onClick={()=>open(id)}><span className={'tile '+color}><Icon size={20}/></span><span className="path-text"><small>{short}</small><b>{t.label}</b></span><span className="path-count">{count} questions</span><ArrowRight className="path-arrow" size={17}/></button>;})}</div></section>
+ <section><div className="section-heading"><div><h2>Daily focus</h2><p>Pick a task for today.</p></div></div><div className="panel focus-panel"><button onClick={()=>open(selected.id,true)}><span className="tile lilac"><Target size={18}/></span><span><b>Topic drill</b><small>{topicMap[selected.id].label}</small></span><ArrowRight size={16}/></button><button onClick={showMistakes}><span className="tile peach"><Clock3 size={18}/></span><span><b>Mistake review</b><small>{due?due+' due for review':active.length?active.length+' scheduled':'No reviews due'}</small></span><ArrowRight size={16}/></button><button onClick={workspaceCount?showLibrary:importFolder}><span className="tile teal"><FolderOpen size={18}/></span><span><b>{workspaceCount?'My Study Library':'Import your library'}</b><small>{workspaceCount?workspaceCount+' files from your folder':'Map your notes and lectures'}</small></span><ArrowRight size={16}/></button></div></section></div>}
+ <div className="dashboard-lower analytics"><section><div className="section-heading"><div><h2>Syllabus mastery</h2><p>Expand a subject to see its topic-level accuracy and resources.</p></div></div><div className="panel table-scroll"><table><thead><tr><th>Subject</th><th>Accuracy</th><th>Local files</th><th>Avg. time</th></tr></thead><tbody>{subjects.map(s=>{const expanded=expandedSubjects.includes(s.id);return <Fragment key={s.id}><tr><td><button className="text-button mastery-subject" aria-expanded={expanded} onClick={()=>setExpandedSubjects(current=>expanded?current.filter(id=>id!==s.id):[...current,s.id])}><ChevronRight size={13}/>{s.label}</button></td>{masteryCells(s.topics.map(t=>t.id))}</tr>{expanded&&s.topics.map(t=><tr className="mastery-topic" key={t.id}><td><button className="text-button" onClick={()=>open(t.id)}>{t.label}</button></td>{masteryCells([t.id])}</tr>)}</Fragment>;})}</tbody></table></div></section>
+ <section><div className="section-heading"><div><h2>Weakness radar</h2><p>Lowest accuracy from your attempts</p></div></div><div className="panel radar">{weaknesses.length?weaknesses.map(({t,accuracy})=><div key={t.id}><div className="row-between"><b>{t.label}</b><span className="pill rose-bg">{accuracy}%</span></div><button className="text-button accent" onClick={()=>open(t.id,true)}>Fix weak topic · 15-min drill</button></div>):<div className="empty"><span className="tile lilac"><Activity size={21}/></span><p>Answer questions to see your weakest topics here.</p></div>}</div></section></div>
+ </section>;
+}
+
+

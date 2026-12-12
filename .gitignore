@@ -1,0 +1,15 @@
+/node_modules/
+/dist/
+.env
+.env.*
+!.env.example
+*.local
+
+__pycache__/
+*.py[cod]
+/.workspace-index/
+/extracted_text/
+
+# Keep the bundled lecture guide. Other data files are generated from local study sources.
+/public/data/*
+!/public/data/lecture-guide.json
