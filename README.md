@@ -4,7 +4,11 @@ A browser-local GATE Computer Science study workspace built with React, TypeScri
 
 ## Run locally
 
-Open a PowerShell terminal in the repository folder.
+On Windows, double-click [Start GATE Forge.cmd](Start%20GATE%20Forge.cmd) to open the site and start the local Qwen model. The launcher reuses a running model, including one started by JLPT Kanji Master. Keep the launcher window open while studying. Press `Ctrl+C` in that window to stop the website. The local model stays available to your other study app.
+
+The launcher uses the existing LM Studio Qwen model and Vulkan backend. On a fresh checkout it installs the website dependencies with `npm ci`. If you manage your own model server, start it before launching GATE Forge.
+
+To run the website manually, open a PowerShell terminal in the repository folder.
 
 ```powershell
 npm.cmd ci
